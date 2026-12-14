@@ -1,0 +1,12 @@
+[build]
+  # Install with Yarn (via npx) only when dependencies are missing, so the build
+  # also works in environments where Yarn is not preinstalled.
+  command = "([ -d node_modules/react-scripts ] || npx --yes yarn@1.22.22 install --non-interactive) && npm run build"
+  publish = "build"
+
+[build.environment]
+  # Dependencies in yarn.lock (e.g. node-releases@2.0.69) require Node.js >= 18.
+  NODE_VERSION = "20"
+  # react-scripts 4 uses webpack 4, which relies on a hashing algorithm that
+  # OpenSSL 3 (Node.js 17+) disables by default.
+  NODE_OPTIONS = "--openssl-legacy-provider"
