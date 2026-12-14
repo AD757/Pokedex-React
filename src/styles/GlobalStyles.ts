@@ -1,4 +1,5 @@
 import { createGlobalStyle } from "styled-components";
+import tokens from "./theme";
 
 export default createGlobalStyle`
   * {
@@ -6,7 +7,8 @@ export default createGlobalStyle`
     margin: 0;
     box-sizing: border-box;
     -webkit-font-smoothing: antialiased;
-    font-family: sans-serif, Helvetica, -apple-system, system-ui;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: ${tokens.fonts.base};
   }
 
   html,
@@ -15,7 +17,13 @@ export default createGlobalStyle`
   }
 
   html, body {
-    background-color: #212121;
+    background-color: ${tokens.colors.bg};
+    background-image:
+      radial-gradient(circle at 15% -10%, rgba(255, 83, 80, 0.12), transparent 45%),
+      radial-gradient(circle at 90% 0%, rgba(83, 131, 255, 0.10), transparent 42%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    color: ${tokens.colors.text};
     transition: background-color .2s;
   }
 
@@ -33,6 +41,12 @@ export default createGlobalStyle`
   button {
     cursor: pointer;
     border: 0;
+    font: inherit;
+    color: inherit;
+  }
+
+  input {
+    font: inherit;
   }
 
   svg {
@@ -51,6 +65,11 @@ export default createGlobalStyle`
   a {
     text-decoration:none;
     color: unset;
+  }
+
+  ::selection {
+    background-color: ${tokens.colors.primarySoft};
+    color: ${tokens.colors.text};
   }
 
   @keyframes loadAnimation {

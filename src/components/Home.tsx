@@ -6,6 +6,46 @@ import PokemonLogo from "../assets/pokemon-logo.png";
 import { Pokedex } from "./Pokedex";
 import { PokedexInterface } from "../api/types";
 import LoadingIcon from "../assets/loading.png";
+import tokens from "../styles/theme";
+
+const getPageNumbers = (
+  current: number,
+  total: number
+): Array<number | string> => {
+  const siblings = 1;
+  const windowSize = siblings * 2 + 5;
+
+  if (total <= 0) return [];
+  if (total <= windowSize) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+
+  const left = Math.max(current - siblings, 1);
+  const right = Math.min(current + siblings, total);
+  const showLeftDots = left > 2;
+  const showRightDots = right < total - 2;
+  const pages: Array<number | string> = [];
+
+  if (!showLeftDots && showRightDots) {
+    const count = 3 + siblings * 2;
+    for (let i = 1; i <= count; i++) pages.push(i);
+    pages.push("right-dots");
+    pages.push(total);
+  } else if (showLeftDots && !showRightDots) {
+    const count = 3 + siblings * 2;
+    pages.push(1);
+    pages.push("left-dots");
+    for (let i = total - count + 1; i <= total; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    pages.push("left-dots");
+    for (let i = left; i <= right; i++) pages.push(i);
+    pages.push("right-dots");
+    pages.push(total);
+  }
+
+  return pages;
+};
 
 export const Home = () => {
   const [search, setSearch] = useState("");
@@ -40,6 +80,7 @@ export const Home = () => {
   };
 
   const totalPages = Math.ceil((pokemonList?.count || 0) / limit);
+  const pages: Array<number | string> = getPageNumbers(currentPage, totalPages);
 
   return (
     <Container>
@@ -51,11 +92,14 @@ export const Home = () => {
         <div className="input">
           <input
             type="text"
-            placeholder="Type Pokémon by name or ID (ex: 'Pikachu', '25')"
+            placeholder="Search by Pokémon name or ID"
             autoComplete="off"
             onChange={(event) => setSearch(event.currentTarget.value)}
           />
         </div>
+        <span className="hint">
+          Press <kbd>Enter</kbd> to search — try “Pikachu” or “25”
+        </span>
       </SearchForm>
       <Heading>
         <p>Pokémon list</p>
@@ -75,25 +119,46 @@ export const Home = () => {
         <StyledButton
           onClick={() => handlePageChange(1)}
           disabled={currentPage === 1}
+          aria-label="First page"
         >
           First
         </StyledButton>
         <StyledButton
           onClick={() => handlePageChange(currentPage - 1)}
           disabled={currentPage === 1}
+          aria-label="Previous page"
         >
           Prev
         </StyledButton>
-        <PageNumber>{currentPage}</PageNumber>
+
+        {pages.map((page, index) =>
+          typeof page === "number" ? (
+            <PageButton
+              key={`page-${page}`}
+              type="button"
+              $active={page === currentPage}
+              onClick={() => handlePageChange(page)}
+              aria-label={`Go to page ${page}`}
+              aria-current={page === currentPage ? "page" : undefined}
+            >
+              {page}
+            </PageButton>
+          ) : (
+            <Ellipsis key={`ellipsis-${index}`}>···</Ellipsis>
+          )
+        )}
+
         <StyledButton
           onClick={() => handlePageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
+          aria-label="Next page"
         >
           Next
         </StyledButton>
         <StyledButton
           onClick={() => handlePageChange(totalPages)}
           disabled={currentPage === totalPages}
+          aria-label="Last page"
         >
           Last
         </StyledButton>
@@ -106,7 +171,8 @@ const Container = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-bottom: 3rem;
+  min-height: 100%;
+  padding: 0 6vw 6rem;
 
   > h1 {
     font-size: 3rem;
@@ -114,7 +180,7 @@ const Container = styled.div`
     display: flex;
     justify-content: center;
 
-    @media (max-width: 768px) {
+    @media ${tokens.media.md} {
       font-size: 2rem;
       width: 90vw;
     }
@@ -122,13 +188,18 @@ const Container = styled.div`
 `;
 
 const Header = styled.header`
-  margin-top: 10rem;
+  margin-top: 8rem;
+  display: flex;
+  justify-content: center;
 
   > img {
     width: 30vw;
+    max-width: 320px;
+    filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
 
-    @media (max-width: 768px) {
-      width: 90vw;
+    @media ${tokens.media.md} {
+      width: 70vw;
+      max-width: 260px;
     }
   }
 `;
@@ -139,14 +210,21 @@ const SearchForm = styled.form`
   align-items: center;
   justify-content: center;
   margin-top: 5rem;
-  margin-bottom: 5rem;
-  color: #fff;
+  margin-bottom: 5.5rem;
+  color: ${tokens.colors.text};
+  text-align: center;
 
   > h1 {
-    font-size: 3rem;
+    font-size: clamp(2.4rem, 4vw, 3.4rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    background: linear-gradient(90deg, #ffffff, #c7cedd);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
 
-    @media (max-width: 768px) {
-      font-size: 2rem;
+    @media ${tokens.media.md} {
       width: 90vw;
       display: flex;
       justify-content: center;
@@ -156,90 +234,201 @@ const SearchForm = styled.form`
   .input {
     display: flex;
     justify-content: center;
-    width: 45vh;
+    width: min(480px, 82vw);
+    margin-top: 2.6rem;
 
     > input {
       cursor: pointer;
       font-size: 1.6rem;
-      width: 45vh;
-      height: 5vh;
-      margin-top: 3rem;
+      width: 100%;
+      height: 5.4rem;
+      padding: 0 2.4rem;
       text-align: center;
-      color: #24292e;
-      border: none;
+      color: ${tokens.colors.text};
+      caret-color: ${tokens.colors.primary};
+      background-color: ${tokens.colors.surface};
+      border: 1px solid ${tokens.colors.border};
       outline: none;
-      border-radius: 24px;
+      border-radius: ${tokens.radii.pill};
+      backdrop-filter: blur(8px);
+      transition: ${tokens.transitions.base};
 
-      @media (max-width: 768px) {
-        font-size: 1.4rem;
-        width: 40vh;
+      &::placeholder {
+        color: ${tokens.colors.textFaint};
       }
+
+      &:hover {
+        border-color: ${tokens.colors.borderStrong};
+        background-color: ${tokens.colors.surfaceHover};
+      }
+
+      &:focus {
+        text-align: left;
+        border-color: ${tokens.colors.primary};
+        background-color: ${tokens.colors.surfaceHover};
+        box-shadow: 0 0 0 4px ${tokens.colors.primarySoft};
+      }
+
+      @media ${tokens.media.md} {
+        font-size: 1.5rem;
+      }
+    }
+  }
+
+  .hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 1.6rem;
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: ${tokens.colors.textFaint};
+
+    kbd {
+      font-family: inherit;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.3rem 0.7rem;
+      color: ${tokens.colors.text};
+      background-color: ${tokens.colors.surface};
+      border: 1px solid ${tokens.colors.borderStrong};
+      border-bottom-width: 2px;
+      border-radius: 6px;
     }
   }
 `;
 
 const Heading = styled.div`
-  font-size: 3rem;
-  font-weight: bold;
-  color: white;
-  margin-bottom: 2rem;
   display: flex;
   justify-content: center;
+  align-items: center;
+  margin-bottom: 2.4rem;
+
+  > p {
+    position: relative;
+    padding-left: 1.6rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: ${tokens.colors.textMuted};
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 1.6rem;
+      border-radius: ${tokens.radii.pill};
+      background: ${tokens.colors.primary};
+    }
+  }
 `;
 
 const PokemonContainer = styled.div`
+  width: 100%;
+  max-width: 880px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-gap: 3rem;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  grid-gap: 2rem;
 
-  @media (max-width: 1024px) {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, 1fr);
+  @media ${tokens.media.md} {
+    grid-gap: 1.6rem;
   }
 `;
 
 const ButtonContainer = styled.div`
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  margin-top: 3rem;
+  gap: 0.6rem;
+  margin-top: 4rem;
 `;
 
 const StyledButton = styled.button`
   display: flex;
   justify-content: center;
-  color: black;
-  background-color: white;
-  margin: 0 10px;
+  align-items: center;
+  color: ${tokens.colors.textMuted};
+  background-color: ${tokens.colors.surface};
+  border: 1px solid ${tokens.colors.border};
   cursor: pointer;
-  padding: 8px 16px;
-  font-size: 1.5rem;
-  font-weight: bold;
-  border-radius: 12px;
-  &:hover {
-    background-color: #ddd;
-    color: black;
+  padding: 1rem 1.8rem;
+  font-size: 1.4rem;
+  font-weight: 600;
+  border-radius: ${tokens.radii.md};
+  backdrop-filter: blur(8px);
+  transition: ${tokens.transitions.base};
+
+  &:hover:not(:disabled) {
+    background-color: ${tokens.colors.surfaceHover};
+    border-color: ${tokens.colors.borderStrong};
+    color: ${tokens.colors.text};
   }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
   &:disabled {
     cursor: not-allowed;
+    opacity: 0.35;
   }
 `;
 
-const PageNumber = styled.span`
+const PageButton = styled.button<{ $active: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 10px;
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: white;
-  background-color: #fff;
-  color: #24292e;
-  padding: 8px 16px;
-  border-radius: 12px;
+  min-width: 4.2rem;
+  height: 4.2rem;
+  padding: 0 0.9rem;
+  font-size: 1.4rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: ${tokens.colors.textMuted};
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: ${tokens.radii.md};
+  cursor: pointer;
+  transition: ${tokens.transitions.base};
+
+  &:hover {
+    color: ${tokens.colors.text};
+    background-color: ${tokens.colors.surface};
+    border-color: ${tokens.colors.border};
+  }
+
+  ${({ $active }) =>
+    $active &&
+    `
+      color: ${tokens.colors.onPrimary};
+      background-color: ${tokens.colors.primary};
+      border-color: ${tokens.colors.primary};
+      font-weight: 700;
+
+      &:hover {
+        color: ${tokens.colors.onPrimary};
+        background-color: ${tokens.colors.primary};
+        border-color: ${tokens.colors.primary};
+      }
+    `}
+`;
+
+const Ellipsis = styled.span`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3rem;
+  height: 4.2rem;
+  font-size: 1.4rem;
+  color: ${tokens.colors.textFaint};
+  user-select: none;
 `;
 
 const Loading = styled.div`
@@ -248,9 +437,9 @@ const Loading = styled.div`
   align-items: center;
   justify-content: center;
   width: 60vw;
-  margin: 20rem auto 0;
+  margin: 14rem auto 0;
 
-  @media (max-width: 768px) {
+  @media ${tokens.media.md} {
     margin-top: 10rem;
     width: 90vw;
   }
@@ -258,6 +447,7 @@ const Loading = styled.div`
   > img {
     background-color: transparent;
     width: 5rem;
+    filter: drop-shadow(0 0 12px ${tokens.colors.primarySoft});
     animation-name: spinner;
     animation-duration: 1s;
     animation-iteration-count: infinite;
@@ -265,20 +455,21 @@ const Loading = styled.div`
   }
 
   > p {
-    background-color: #e25e5e;
+    background-color: ${tokens.colors.dangerSoft};
+    border: 1px solid rgba(255, 92, 92, 0.35);
     color: #fff;
     font-size: 2rem;
     font-weight: bold;
     margin-top: 5rem;
-    border-radius: 12px;
+    border-radius: ${tokens.radii.lg};
     padding: 3rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.17);
+    box-shadow: ${tokens.shadows.md};
 
-    @media (max-width: 1024px) {
+    @media ${tokens.media.lg} {
       width: 80vw;
     }
 
-    @media (max-width: 768px) {
+    @media ${tokens.media.md} {
       width: 90vw;
       font-size: 2rem;
     }
